@@ -1,0 +1,23 @@
+app:
+  title: Backstage AI API Spec Generator (Local)
+  baseUrl: http://localhost:3000
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  database:
+    client: better-sqlite3
+    connection: ":memory:"
+
+# GitHub integration for local development
+integrations:
+  github:
+    - host: github.com
+      token: ${GITHUB_TOKEN}
+
+# Enable scaffolder for local dev
+scaffolder:
+  defaultAuthor:
+    name: Local Developer
+    email: dev@localhost

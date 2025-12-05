@@ -1,0 +1,38 @@
+{
+  "name": "backstage-ai-api-spec-generator",
+  "version": "1.0.0",
+  "description": "Backstage plugin for generating OpenAPI specifications using AI",
+  "private": true,
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently \"yarn start\" \"yarn start-backend\"",
+    "start": "yarn workspace app start",
+    "start-backend": "yarn workspace backend start",
+    "build": "backstage-cli repo build --all",
+    "build:backend": "yarn workspace backend build",
+    "lint": "backstage-cli repo lint",
+    "lint:fix": "backstage-cli repo lint --fix",
+    "test": "backstage-cli repo test",
+    "test:all": "backstage-cli repo test --coverage",
+    "clean": "backstage-cli repo clean",
+    "tsc": "tsc",
+    "tsc:full": "tsc --skipLibCheck false --incremental false"
+  },
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ]
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.26.0",
+    "@types/node": "^18.0.0",
+    "concurrently": "^8.0.0",
+    "typescript": "~5.3.0"
+  },
+  "resolutions": {
+    "@types/react": "^18",
+    "@types/react-dom": "^18"
+  }
+}

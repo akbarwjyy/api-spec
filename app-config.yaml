@@ -1,0 +1,66 @@
+app:
+  title: Backstage AI API Spec Generator
+  baseUrl: http://localhost:3000
+
+organization:
+  name: My Organization
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  csp:
+    connect-src: ["'self'", "http:", "https:"]
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ":memory:"
+
+integrations:
+  github:
+    - host: github.com
+      # This is a Personal Access Token or GitHub App credentials
+      # token: ${GITHUB_TOKEN}
+
+proxy:
+  "/test":
+    target: "https://example.com"
+    changeOrigin: true
+
+# Reference documentation: https://backstage.io/docs/features/techdocs/configuration
+techdocs:
+  builder: "local"
+  generator:
+    runIn: "local"
+  publisher:
+    type: "local"
+
+auth:
+  providers: {}
+
+scaffolder:
+  # Set the default author for commits
+  defaultAuthor:
+    name: Backstage Scaffolder
+    email: scaffolder@backstage.io
+  defaultCommitMessage: "Initial commit from Backstage AI API Spec Generator"
+
+catalog:
+  import:
+    entityFilename: catalog-info.yaml
+    pullRequestBranchName: backstage-integration
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template]
+  locations:
+    # Local templates
+    - type: file
+      target: ../../templates/ai-api-spec/template.yaml
+      rules:
+        - allow: [Template]
+
+    # Uncomment to add more catalog locations
+    # - type: url
+    #   target: https://github.com/YOUR_ORG/YOUR_REPO/blob/main/catalog-info.yaml

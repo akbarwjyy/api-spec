@@ -1,0 +1,144 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ai-api-spec-generator
+  title: AI API Spec Generator
+  description: Generate OpenAPI Specification automatically using GenAI
+  tags:
+    - experimental
+    - ai
+    - openapi
+spec:
+  owner: user:guest
+  type: service
+
+  parameters:
+    - title: Provide API Details
+      required:
+        - name
+        - description
+      properties:
+        name:
+          title: Service Name
+          type: string
+          description: Unique name for the service and repository
+          ui:autofocus: true
+          pattern: "^[a-z0-9-]+$"
+          ui:help: "Use lowercase letters, numbers, and hyphens only"
+        description:
+          title: API Functional Requirements
+          type: string
+          description: >-
+            Describe the endpoints, data models, and features 
+            (e.g., "Inventory system with CRUD operations and JWT authentication")
+          ui:widget: textarea
+          ui:options:
+            rows: 5
+        owner:
+          title: Owner
+          type: string
+          description: Owner of the API
+          default: user:guest
+          ui:field: OwnerPicker
+          ui:options:
+            allowedKinds:
+              - Group
+              - User
+
+    - title: Repository Configuration
+      required:
+        - repoOwner
+      properties:
+        repoOwner:
+          title: GitHub Organization/Owner
+          type: string
+          description: GitHub organization or username for the repository
+        repoVisibility:
+          title: Repository Visibility
+          type: string
+          default: public
+          enum:
+            - public
+            - private
+          enumNames:
+            - Public
+            - Private
+
+  steps:
+    - id: generate-spec
+      name: Generating OpenAPI Spec via Gemini AI
+      action: gemini:generate-spec
+      input:
+        prompt: ${{ parameters.description }}
+
+    - id: fetch-skeleton
+      name: Fetch Base Template
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+
+    - id: write-spec-file
+      name: Write OpenAPI Spec to File
+      action: roadiehq:utils:fs:write
+      input:
+        path: ./openapi.yaml
+        content: ${{ steps['generate-spec'].output.specContent }}
+
+    - id: create-catalog-info
+      name: Create Catalog Info
+      action: roadiehq:utils:fs:write
+      input:
+        path: ./catalog-info.yaml
+        content: |
+          apiVersion: backstage.io/v1alpha1
+          kind: API
+          metadata:
+            name: ${{ parameters.name }}-api
+            description: ${{ parameters.description }}
+            annotations:
+              github.com/project-slug: ${{ parameters.repoOwner }}/${{ parameters.name }}
+          spec:
+            type: openapi
+            lifecycle: experimental
+            owner: ${{ parameters.owner }}
+            definition:
+              $text: ./openapi.yaml
+
+    - id: publish
+      name: Publish to GitHub
+      action: publish:github
+      input:
+        allowedHosts:
+          - github.com
+        description: Auto-generated API Spec for ${{ parameters.name }}
+        repoUrl: github.com?owner=${{ parameters.repoOwner }}&repo=${{ parameters.name }}
+        defaultBranch: main
+        repoVisibility: ${{ parameters.repoVisibility }}
+
+    - id: register
+      name: Register to Catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+        catalogInfoPath: "/catalog-info.yaml"
+
+  output:
+    links:
+      - title: Source Code Repository
+        url: ${{ steps['publish'].output.remoteUrl }}
+        icon: github
+      - title: Open in Catalog
+        icon: catalog
+        entityRef: ${{ steps['register'].output.entityRef }}
+    text:
+      - title: Generated OpenAPI Spec
+        content: |
+          Your API specification has been generated and published!
+
+          Repository: ${{ steps['publish'].output.remoteUrl }}
+
+          You can now view and edit the OpenAPI spec in your repository.
